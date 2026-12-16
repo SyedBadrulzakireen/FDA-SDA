@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { QuizList } from "@/components/quiz-list";
+import { studyDayNumber, studyDays } from "@/lib/plan";
+import { papers } from "@/lib/syllabus";
+
+type View = "today" | "plan" | "syllabus" | "quiz";
+
+const dayOneLesson = [
+  {
+    heading: "Vowels",
+    body: "The standard Kannada varnamale has 13 swaragalu and 34 vyanjanagalu. The vowels are ಅ ಆ ಇ ಈ ಉ ಊ ಋ ಎ ಏ ಐ ಒ ಓ ಔ. ಅ is a vowel. ಕ, ಗ, and ತ are consonants.",
+  },
+  {
+    heading: "Number",
+    body: "Add ಗಳು to make many nouns plural. ಮರ means tree. ಮರಗಳು means trees.",
+  },
+  {
+    heading: "Gender",
+    body: "ಪುಲ್ಲಿಂಗ is masculine, as in ಅವನು. ಸ್ತ್ರೀಲಿಂಗ is feminine, as in ಅವಳು. ನಪುಂಸಕಲಿಂಗ is neuter. ಮಗು and ಮರ are neuter.",
+  },
+  {
+    heading: "Tense",
+    body: "ವರ್ತಮಾನ, present: ಅವನು ಶಾಲೆಗೆ ಹೋಗುತ್ತಾನೆ. ಭೂತ, past: ಅವನು ಶಾಲೆಗೆ ಹೋದನು. ಭವಿಷ್ಯತ್, future: ಅವನು ಶಾಲೆಗೆ ಹೋಗುವನು. ಹೋದನು is past.",
+  },
+];
+
+export function StudyApp() {
+  const [todayNumber, setTodayNumber] = useState(1);
+  useEffect(() => {
+    setTodayNumber(studyDayNumber(new Date()));
+  }, []);
+  const today = studyDays[todayNumber - 1]!;
+  const [view, setView] = useState<View>("today");
+  const [quizSubjects, setQuizSubjects] = useState<string[]>(studyDays[0]!.subjectIds);
+  useEffect(() => {
+    setQuizSubjects(studyDays[todayNumber - 1]!.subjectIds);
+  }, [todayNumber]);
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6 sm:py-10">
+      <header className="mb-6">
+        <p className="text-xs font-semibold tracking-[0.16em] text-emerald-800 uppercase">
+          KEA First Division Assistant
+        </p>
+        <h1 className="mt-1 font-serif text-3xl tracking-tight sm:text-4xl">Paper 2 first</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          18 days from 16 December. Today is day {today.day}, {today.date}: {today.title}.
+        </p>
+      </header>
+
+      <nav className="mb-6 flex flex-wrap gap-2">
+        {(
+          [
+            ["today", "Today"],
+            ["plan", "18-day plan"],
+            ["syllabus", "Syllabus"],
+            ["quiz", "Quiz"],
+          ] as const
+        ).map(([id, label]) => (
+          <Button
+            key={id}
+            variant={view === id ? "default" : "outline"}
+            size="sm"
+            onClick={() => setView(id)}
+          >
+            {label}
+          </Button>
+        ))}
+      </nav>
+
+      {view === "today" ? (
+        <section className="space-y-4">
+          <div className="rounded-2xl border bg-emerald-950 px-5 py-5 text-emerald-50">
+            <p className="text-xs tracking-wide uppercase">Day {today.day}</p>
+            <h2 className="mt-1 text-2xl font-semibold">{today.title}</h2>
+            <p className="mt-2 text-sm text-emerald-100">Finish this: {today.finish}</p>
+          </div>
+          {today.day === 1
+            ? dayOneLesson.map((block) => (
+                <article key={block.heading} className="rounded-2xl border bg-card p-4">
+                  <h3 className="font-semibold">{block.heading}</h3>
+                  <p className="mt-1 text-sm leading-relaxed">{block.body}</p>
+                </article>
+              ))
+            : null}
+          <QuizList key={today.day} subjectIds={today.subjectIds} />
+        </section>
+      ) : null}
+
+      {view === "plan" ? (
+        <ol className="space-y-3">
+          {studyDays.map((item) => (
+            <li
+              key={item.day}
+              className={`rounded-2xl border p-4 ${item.day === today.day ? "border-emerald-700 bg-emerald-50" : "bg-card"}`}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">
+                  Day {item.day} · {item.date}
+                </span>
+                <Badge variant="secondary">Paper {item.paper === "both" ? "1 and 2" : item.paper}</Badge>
+                {item.day === today.day ? <Badge>Today</Badge> : null}
+              </div>
+              <p className="mt-1 text-sm font-medium">{item.title}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.finish}</p>
+              <Button
+                className="mt-3"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setQuizSubjects(item.subjectIds);
+                  setView("quiz");
+                }}
+              >
+                Quiz this day
+              </Button>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+
+      {view === "syllabus" ? (
+        <div className="space-y-6">
+          {papers.map((paper) => (
+            <section key={paper.id}>
+              <h2 className="text-xl font-semibold">
+                Paper {paper.id} — {paper.title}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {paper.marks} marks · {paper.duration}
+              </p>
+              <ol className="mt-3 space-y-2">
+                {paper.subjects.map((subject) => (
+                  <li key={subject.id} className="rounded-xl border bg-card px-3 py-2">
+                    <p className="text-sm font-medium">
+                      {subject.number}. {subject.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{subject.topics.join(" · ")}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
+      ) : null}
+
+      {view === "quiz" ? (
+        <QuizList key={quizSubjects.join("-")} subjectIds={quizSubjects} />
+      ) : null}
+    </div>
+  );
+}
