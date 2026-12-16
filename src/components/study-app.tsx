@@ -46,7 +46,13 @@ const dayOneLesson = [
   },
 ];
 
-export function StudyApp() {
+export function StudyApp({
+  visitor,
+  onSignOut,
+}: {
+  visitor: { name: string; email: string };
+  onSignOut: () => void;
+}) {
   const [post, setPost] = useState<Post>("fda");
   const active = posts[post];
   const [todayNumber, setTodayNumber] = useState(1);
@@ -73,8 +79,11 @@ export function StudyApp() {
         </div>
         <h1 className="mt-3 font-serif text-3xl tracking-tight sm:text-4xl">{active.full}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Separate {active.label} section. {active.level} Today is day {today.day}, {today.date}: {today.title}.
+          Signed in as {visitor.name} ({visitor.email}). Separate {active.label} section. {active.level} Today is day {today.day}, {today.date}: {today.title}.
         </p>
+        <Button className="mt-3" size="sm" variant="outline" onClick={onSignOut}>
+          Sign out
+        </Button>
       </header>
 
       <nav className="mb-6 flex flex-wrap gap-2">

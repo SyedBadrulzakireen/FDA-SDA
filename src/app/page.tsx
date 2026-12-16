@@ -1,5 +1,5 @@
-import { StudyApp } from "@/components/study-app";
+import { VisitGate } from "@/components/visit-gate";
 
 export default function Home() {
-  return <StudyApp />;
+  return <VisitGate />;
 }
