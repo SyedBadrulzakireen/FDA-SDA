@@ -5,9 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QuizList } from "@/components/quiz-list";
 import { patternNote, patternRows, sdaDays, studyDayNumber, studyDays, type StudyDay } from "@/lib/plan";
+import { pastPaperNote, pastPapers } from "@/lib/previous-papers";
 import { papers, sdaPapers, type Paper } from "@/lib/syllabus";
 
-type View = "today" | "plan" | "pattern" | "syllabus" | "quiz";
+type View = "today" | "plan" | "pattern" | "papers" | "syllabus" | "quiz";
 type Post = "fda" | "sda";
 
 const posts: Record<Post, { label: string; full: string; level: string; days: StudyDay[]; papers: Paper[] }> = {
@@ -21,7 +22,7 @@ const posts: Record<Post, { label: string; full: string; level: string; days: St
   sda: {
     label: "SDA",
     full: "Second Division Assistant",
-    level: "PUC level. Paper 1 has 8 subjects. Paper 2 is its own section.",
+    level: "PUC level. Paper 1 follows the recent papers, including science and arithmetic.",
     days: sdaDays,
     papers: sdaPapers,
   },
@@ -91,6 +92,7 @@ export function StudyApp({
           [
             ["today", "Today"],
             ["pattern", "Paper pattern"],
+            ["papers", "Previous papers"],
             ["plan", "18-day plan"],
             ["syllabus", "Syllabus"],
             ["quiz", "Quiz"],
@@ -172,6 +174,40 @@ export function StudyApp({
             </li>
           ))}
         </ol>
+      ) : null}
+
+      {view === "papers" ? (
+        <section className="space-y-4">
+          <p className="text-sm leading-relaxed text-muted-foreground">{pastPaperNote}</p>
+          {[...new Set(pastPapers.filter((item) => item.post === post || item.post === "both").map((item) => item.year))].map(
+            (year) => (
+              <div key={year}>
+                <h2 className="text-xl font-semibold">{year}</h2>
+                <ul className="mt-2 space-y-2">
+                  {pastPapers
+                    .filter((item) => item.year === year && (item.post === post || item.post === "both"))
+                    .map((item) => (
+                      <li key={item.href} className="rounded-2xl border bg-card p-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="secondary">{item.held}</Badge>
+                          {item.post === "both" ? <Badge variant="outline">FDA and SDA</Badge> : null}
+                        </div>
+                        <p className="mt-2 text-sm font-medium">{item.paper}</p>
+                        <a
+                          className="mt-3 inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm font-medium hover:bg-muted"
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Open PDF
+                        </a>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ),
+          )}
+        </section>
       ) : null}
 
       {view === "syllabus" ? (

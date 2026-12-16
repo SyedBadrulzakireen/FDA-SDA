@@ -307,7 +307,7 @@ export const sdaPapers: Paper[] = [
     duration: "2 hours",
     subjects: paper2Subjects.map((subject, index) => ({
       ...subject,
-      number: index + 9,
+      number: index + 11,
     })),
   },
 ];
