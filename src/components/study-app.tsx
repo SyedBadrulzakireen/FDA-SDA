@@ -4,10 +4,28 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QuizList } from "@/components/quiz-list";
-import { studyDayNumber, studyDays } from "@/lib/plan";
-import { papers } from "@/lib/syllabus";
+import { sdaDays, studyDayNumber, studyDays, type StudyDay } from "@/lib/plan";
+import { papers, sdaPapers, type Paper } from "@/lib/syllabus";
 
 type View = "today" | "plan" | "syllabus" | "quiz";
+type Post = "fda" | "sda";
+
+const posts: Record<Post, { label: string; full: string; level: string; days: StudyDay[]; papers: Paper[] }> = {
+  fda: {
+    label: "FDA",
+    full: "First Division Assistant",
+    level: "Degree level. Paper 1 has 10 study subjects.",
+    days: studyDays,
+    papers,
+  },
+  sda: {
+    label: "SDA",
+    full: "Second Division Assistant",
+    level: "PUC level. Paper 1 has 8 subjects. Paper 2 is its own section.",
+    days: sdaDays,
+    papers: sdaPapers,
+  },
+};
 
 const dayOneLesson = [
   {
@@ -29,26 +47,33 @@ const dayOneLesson = [
 ];
 
 export function StudyApp() {
+  const [post, setPost] = useState<Post>("fda");
+  const active = posts[post];
   const [todayNumber, setTodayNumber] = useState(1);
   useEffect(() => {
     setTodayNumber(studyDayNumber(new Date()));
   }, []);
-  const today = studyDays[todayNumber - 1]!;
+  const today = active.days[todayNumber - 1]!;
   const [view, setView] = useState<View>("today");
   const [quizSubjects, setQuizSubjects] = useState<string[]>(studyDays[0]!.subjectIds);
   useEffect(() => {
-    setQuizSubjects(studyDays[todayNumber - 1]!.subjectIds);
-  }, [todayNumber]);
+    setQuizSubjects(active.days[todayNumber - 1]!.subjectIds);
+  }, [todayNumber, post, active.days]);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6 sm:py-10">
       <header className="mb-6">
-        <p className="text-xs font-semibold tracking-[0.16em] text-emerald-800 uppercase">
-          KEA First Division Assistant
-        </p>
-        <h1 className="mt-1 font-serif text-3xl tracking-tight sm:text-4xl">Paper 2 first</h1>
+        <p className="text-xs font-semibold tracking-[0.16em] text-emerald-800 uppercase">Karnataka Examination Authority</p>
+        <div className="mt-3 flex gap-2">
+          {(Object.keys(posts) as Post[]).map((id) => (
+            <Button key={id} variant={post === id ? "default" : "outline"} onClick={() => setPost(id)}>
+              {posts[id].label}
+            </Button>
+          ))}
+        </div>
+        <h1 className="mt-3 font-serif text-3xl tracking-tight sm:text-4xl">{active.full}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          18 days from 16 December. Today is day {today.day}, {today.date}: {today.title}.
+          Separate {active.label} section. {active.level} Today is day {today.day}, {today.date}: {today.title}.
         </p>
       </header>
 
@@ -93,7 +118,7 @@ export function StudyApp() {
 
       {view === "plan" ? (
         <ol className="space-y-3">
-          {studyDays.map((item) => (
+          {active.days.map((item) => (
             <li
               key={item.day}
               className={`rounded-2xl border p-4 ${item.day === today.day ? "border-emerald-700 bg-emerald-50" : "bg-card"}`}
@@ -125,7 +150,7 @@ export function StudyApp() {
 
       {view === "syllabus" ? (
         <div className="space-y-6">
-          {papers.map((paper) => (
+          {active.papers.map((paper) => (
             <section key={paper.id}>
               <h2 className="text-xl font-semibold">
                 Paper {paper.id} — {paper.title}

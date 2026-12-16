@@ -20,8 +20,8 @@ const kannada = Noto_Sans_Kannada({
 });
 
 export const metadata: Metadata = {
-  title: "KEA FDA study",
-  description: "Eighteen-day KEA First Division Assistant plan, Paper 2 first, with instant quiz checks.",
+  title: "KEA FDA and SDA study",
+  description: "Separate FDA and SDA sections for the KEA exams, with instant quiz checks.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -219,10 +219,91 @@ export const papers: Paper[] = [
   },
 ];
 
+const sdaPaper1Subjects: Subject[] = [
+  {
+    id: "sda-current-affairs",
+    number: 1,
+    paper: "1",
+    name: "Current affairs and general knowledge",
+    topics: ["National institutions", "Karnataka in the news", "Schemes a citizen meets"],
+  },
+  {
+    id: "sda-everyday",
+    number: 2,
+    paper: "1",
+    name: "Everyday observation",
+    topics: ["Safe habits", "Water and waste", "Weather warnings and directions"],
+  },
+  {
+    id: "sda-constitution",
+    number: 3,
+    paper: "1",
+    name: "Indian Constitution in outline",
+    topics: ["Rights and duties", "The President and the Governor", "Panchayats at school level"],
+  },
+  {
+    id: "sda-history",
+    number: 4,
+    paper: "1",
+    name: "History of India, especially Karnataka",
+    topics: ["Freedom struggle", "Kadamba, Hoysala, and Vijayanagara", "Tipu Sultan and Rajyotsava"],
+  },
+  {
+    id: "sda-geography",
+    number: 5,
+    paper: "1",
+    name: "Geography of India with reference to Karnataka",
+    topics: ["Rivers and peaks of Karnataka", "Western Ghats", "Bengaluru"],
+  },
+  {
+    id: "sda-administration",
+    number: 6,
+    paper: "1",
+    name: "State and local administration",
+    topics: ["Chief Minister and Governor", "Deputy Commissioner", "Gram, taluk, and zilla panchayats"],
+  },
+  {
+    id: "sda-economy",
+    number: 7,
+    paper: "1",
+    name: "Karnataka economy, rural development, and Panchayat Raj",
+    topics: ["Rural cooperatives", "Three panchayat tiers", "Irrigation and rural finance"],
+  },
+  {
+    id: "sda-environment",
+    number: 8,
+    paper: "1",
+    name: "Environment and development in Karnataka",
+    topics: ["Western Ghats", "Forests and wildlife", "Water and conservation"],
+  },
+];
+
+export const sdaPapers: Paper[] = [
+  {
+    id: "1",
+    title: "General Knowledge",
+    marks: 100,
+    duration: "2 hours",
+    subjects: sdaPaper1Subjects,
+  },
+  {
+    id: "2",
+    title: "General Kannada, General English, and Computer Knowledge",
+    marks: 100,
+    duration: "2 hours",
+    subjects: paper2Subjects.map((subject, index) => ({
+      ...subject,
+      number: index + 9,
+    })),
+  },
+];
+
 export const subjects: Subject[] = papers.flatMap((paper) => paper.subjects);
 
+export const sdaSubjects: Subject[] = sdaPapers.flatMap((paper) => paper.subjects);
+
 export const subjectById: Record<string, Subject> = Object.fromEntries(
-  subjects.map((subject) => [subject.id, subject]),
+  [...subjects, ...sdaPaper1Subjects].map((subject) => [subject.id, subject]),
 );
 
 export const patternNote =
