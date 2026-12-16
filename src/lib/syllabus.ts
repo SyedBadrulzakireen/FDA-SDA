@@ -276,6 +276,20 @@ const sdaPaper1Subjects: Subject[] = [
     name: "Environment and development in Karnataka",
     topics: ["Western Ghats", "Forests and wildlife", "Water and conservation"],
   },
+  {
+    id: "sda-science",
+    number: 9,
+    paper: "1",
+    name: "General science",
+    topics: ["Physics, chemistry, and biology", "Asked in recent SDA papers", "Everyday science"],
+  },
+  {
+    id: "sda-mental",
+    number: 10,
+    paper: "1",
+    name: "Arithmetic and reasoning",
+    topics: ["Arithmetic in every recent paper", "Series and coding", "Percentages"],
+  },
 ];
 
 export const sdaPapers: Paper[] = [

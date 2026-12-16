@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QuizList } from "@/components/quiz-list";
-import { sdaDays, studyDayNumber, studyDays, type StudyDay } from "@/lib/plan";
+import { patternNote, patternRows, sdaDays, studyDayNumber, studyDays, type StudyDay } from "@/lib/plan";
 import { papers, sdaPapers, type Paper } from "@/lib/syllabus";
 
-type View = "today" | "plan" | "syllabus" | "quiz";
+type View = "today" | "plan" | "pattern" | "syllabus" | "quiz";
 type Post = "fda" | "sda";
 
 const posts: Record<Post, { label: string; full: string; level: string; days: StudyDay[]; papers: Paper[] }> = {
@@ -90,6 +90,7 @@ export function StudyApp({
         {(
           [
             ["today", "Today"],
+            ["pattern", "Paper pattern"],
             ["plan", "18-day plan"],
             ["syllabus", "Syllabus"],
             ["quiz", "Quiz"],
@@ -122,6 +123,22 @@ export function StudyApp({
               ))
             : null}
           <QuizList key={today.day} subjectIds={today.subjectIds} />
+        </section>
+      ) : null}
+
+      {view === "pattern" ? (
+        <section className="space-y-3">
+          <p className="text-sm leading-relaxed text-muted-foreground">{patternNote}</p>
+          {patternRows.map((row) => (
+            <article key={`${row.paper}-${row.subject}`} className="rounded-2xl border bg-card p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="secondary">Paper {row.paper}</Badge>
+                <h2 className="font-semibold">{row.subject}</h2>
+                <span className="text-sm text-emerald-800">{row.share}</span>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{row.note}</p>
+            </article>
+          ))}
         </section>
       ) : null}
 
