@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PaperUpload, quizFromListedPdf } from "@/components/paper-upload";
 import { QuizList } from "@/components/quiz-list";
+import { drawQuiz } from "@/lib/draw-quiz";
+import type { ParsedQuestion } from "@/lib/parse-paper";
 import { patternNote, patternRows, sdaDays, studyDayNumber, studyDays, type StudyDay } from "@/lib/plan";
 import { pastPaperNote, pastPapers } from "@/lib/previous-papers";
+import { questions } from "@/lib/questions";
 import { papers, sdaPapers, type Paper } from "@/lib/syllabus";
+import { readUploaded, rememberUploaded } from "@/lib/uploaded-quizzes";
 
 type View = "today" | "plan" | "pattern" | "papers" | "syllabus" | "quiz";
 type Post = "fda" | "sda";
@@ -63,9 +68,50 @@ export function StudyApp({
   const today = active.days[todayNumber - 1]!;
   const [view, setView] = useState<View>("today");
   const [quizSubjects, setQuizSubjects] = useState<string[]>(studyDays[0]!.subjectIds);
+  const [quizSeed, setQuizSeed] = useState(1);
+  const [uploaded, setUploaded] = useState<ParsedQuestion[]>([]);
+  const [paperNote, setPaperNote] = useState("");
+  const [readingHref, setReadingHref] = useState("");
   useEffect(() => {
     setQuizSubjects(active.days[todayNumber - 1]!.subjectIds);
   }, [todayNumber, post, active.days]);
+  useEffect(() => {
+    setUploaded(readUploaded());
+  }, []);
+
+  function addQuestions(incoming: ParsedQuestion[], note: string) {
+    const merged = rememberUploaded(incoming);
+    setUploaded(merged);
+    const counts = new Map<string, number>();
+    for (const question of incoming) counts.set(question.subjectId, (counts.get(question.subjectId) ?? 0) + 1);
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (top) setQuizSubjects([top]);
+    setQuizSeed(Date.now());
+    setPaperNote(note);
+    setView("quiz");
+  }
+
+  async function quizFromPaper(href: string) {
+    setReadingHref(href);
+    setPaperNote("Reading that paper…");
+    try {
+      const result = await quizFromListedPdf(href, post);
+      addQuestions(result.questions, result.note);
+    } catch (error) {
+      setPaperNote(error instanceof Error ? error.message : "The PDF could not be read.");
+    } finally {
+      setReadingHref("");
+    }
+  }
+
+  const syllabusSubjects = active.papers.flatMap((paper) => paper.subjects);
+  const quizItems = useMemo(() => {
+    const pool = [
+      ...questions.filter((question) => quizSubjects.includes(question.subjectId)),
+      ...uploaded.filter((question) => quizSubjects.includes(question.subjectId)),
+    ];
+    return drawQuiz(pool, 5, quizSeed);
+  }, [quizSubjects, uploaded, quizSeed]);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6 sm:py-10">
@@ -124,7 +170,16 @@ export function StudyApp({
                 </article>
               ))
             : null}
-          <QuizList key={today.day} subjectIds={today.subjectIds} />
+          <Button
+            variant="outline"
+            onClick={() => {
+              setQuizSubjects(today.subjectIds);
+              setQuizSeed(Date.now());
+              setView("quiz");
+            }}
+          >
+            New quiz for today
+          </Button>
         </section>
       ) : null}
 
@@ -166,6 +221,7 @@ export function StudyApp({
                 variant="outline"
                 onClick={() => {
                   setQuizSubjects(item.subjectIds);
+                  setQuizSeed(Date.now());
                   setView("quiz");
                 }}
               >
@@ -178,6 +234,8 @@ export function StudyApp({
 
       {view === "papers" ? (
         <section className="space-y-4">
+          <PaperUpload post={post} onAdded={addQuestions} />
+          {paperNote ? <p className="text-sm text-muted-foreground">{paperNote}</p> : null}
           <p className="text-sm leading-relaxed text-muted-foreground">{pastPaperNote}</p>
           {[...new Set(pastPapers.filter((item) => item.post === post || item.post === "both").map((item) => item.year))].map(
             (year) => (
@@ -193,14 +251,24 @@ export function StudyApp({
                           {item.post === "both" ? <Badge variant="outline">FDA and SDA</Badge> : null}
                         </div>
                         <p className="mt-2 text-sm font-medium">{item.paper}</p>
-                        <a
-                          className="mt-3 inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm font-medium hover:bg-muted"
-                          href={item.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Open PDF
-                        </a>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <a
+                            className="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm font-medium hover:bg-muted"
+                            href={item.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Open PDF
+                          </a>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={readingHref === item.href}
+                            onClick={() => quizFromPaper(item.href)}
+                          >
+                            {readingHref === item.href ? "Reading…" : "Make a quiz"}
+                          </Button>
+                        </div>
                       </li>
                     ))}
                 </ul>
@@ -236,7 +304,28 @@ export function StudyApp({
       ) : null}
 
       {view === "quiz" ? (
-        <QuizList key={quizSubjects.join("-")} subjectIds={quizSubjects} />
+        <section className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {syllabusSubjects.map((subject) => (
+              <Button
+                key={subject.id}
+                size="sm"
+                variant={quizSubjects.length === 1 && quizSubjects[0] === subject.id ? "default" : "outline"}
+                onClick={() => {
+                  setQuizSubjects([subject.id]);
+                  setQuizSeed(Date.now());
+                }}
+              >
+                {subject.name}
+              </Button>
+            ))}
+          </div>
+          <Button size="sm" onClick={() => setQuizSeed(Date.now())}>
+            New quiz
+          </Button>
+          {paperNote ? <p className="text-sm text-muted-foreground">{paperNote}</p> : null}
+          <QuizList key={`${quizSeed}-${quizSubjects.join("-")}`} items={quizItems} />
+        </section>
       ) : null}
     </div>
   );

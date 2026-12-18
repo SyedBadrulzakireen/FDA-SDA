@@ -1,28 +1,37 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { questions, type Choice, type Question } from "@/lib/questions";
+import type { Choice } from "@/lib/questions";
+import type { ParsedQuestion } from "@/lib/parse-paper";
 import { subjectById } from "@/lib/syllabus";
 
 const letters: Choice[] = ["A", "B", "C", "D"];
 
-export function QuizList({ subjectIds }: { subjectIds: string[] }) {
-  const items = useMemo(
-    () => questions.filter((question) => subjectIds.includes(question.subjectId)),
-    [subjectIds],
-  );
+export type QuizQuestion = ParsedQuestion | {
+  id: string;
+  subjectId: string;
+  stem: string;
+  options: Record<Choice, string>;
+  answer: Choice | null;
+  explanation: string;
+};
+
+export function QuizList({ items }: { items: QuizQuestion[] }) {
   const [picks, setPicks] = useState<Record<string, Choice>>({});
 
   const answered = items.filter((question) => picks[question.id]).length;
-  const correct = items.filter((question) => picks[question.id] === question.answer).length;
+  const checked = items.filter((question) => picks[question.id] && question.answer);
+  const correct = checked.filter((question) => picks[question.id] === question.answer).length;
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        {answered === 0
-          ? `${items.length} questions. Tap a letter. The check and the explanation appear at once.`
-          : `${correct} correct out of ${answered} answered. ${items.length - answered} still open.`}
+        {items.length === 0
+          ? "No questions in this subject yet. Upload a PDF from Previous papers."
+          : answered === 0
+            ? `${items.length} questions. Tap a letter. A new quiz is a different set from this syllabus subject.`
+            : `${correct} correct out of ${checked.length} checked. ${items.length - answered} still open.`}
       </p>
       {items.map((question, index) => (
         <QuestionCard
@@ -48,7 +57,7 @@ function QuestionCard({
   onPick,
 }: {
   index: number;
-  question: Question;
+  question: QuizQuestion;
   pick: Choice | undefined;
   onPick: (choice: Choice) => void;
 }) {
@@ -69,8 +78,9 @@ function QuestionCard({
           const chosen = pick === letter;
           const right = question.answer === letter;
           let tone = "border-border bg-background hover:bg-muted";
-          if (checked && right) tone = "border-emerald-700 bg-emerald-50 text-emerald-950";
-          else if (checked && chosen) tone = "border-red-700 bg-red-50 text-red-950";
+          if (checked && question.answer && right) tone = "border-emerald-700 bg-emerald-50 text-emerald-950";
+          else if (checked && question.answer && chosen) tone = "border-red-700 bg-red-50 text-red-950";
+          else if (checked && chosen) tone = "border-emerald-900 bg-emerald-50/40";
           return (
             <button
               key={letter}
@@ -88,7 +98,11 @@ function QuestionCard({
       {checked ? (
         <p className="mt-3 text-sm leading-relaxed">
           <span className="font-semibold">
-            {pick === question.answer ? "Correct. " : `Answer: ${question.answer}. `}
+            {question.answer
+              ? pick === question.answer
+                ? "Correct. "
+                : `Answer: ${question.answer}. `
+              : "Not checked. "}
           </span>
           {question.explanation}
         </p>
