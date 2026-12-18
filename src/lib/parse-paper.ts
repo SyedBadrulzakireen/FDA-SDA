@@ -1,6 +1,7 @@
 import type { Choice } from "@/lib/questions";
 
 export type PaperPost = "fda" | "sda";
+export type PaperKind = "auto" | "gk" | "kannada" | "english" | "paper2";
 
 export type ParsedQuestion = {
   id: string;
@@ -57,13 +58,27 @@ function cleanPage(page: string): string {
 function sectionOf(page: string, current: Section): Section {
   for (const line of page.split("\n")) {
     const text = line.trim();
-    if (!text || /^KEA /i.test(text)) continue;
-    if (/Part\s*[–-]\s*2|General English \(Questions/i.test(text)) return "english";
-    if (/Part\s*[–-]\s*3|Computer Knowledge \(Questions|ಕಂಪ್ಯೂಟರ್ ಜ್ಞಾನ/i.test(text)) return "computer";
-    if (/Part\s*[–-]\s*1|ಭಾಗ\s*[–-]\s*1|ಸಾಮಾನ್ಯ ಕನ್ನಡ/i.test(text)) return "kannada";
+    if (!text || /^KEA /i.test(text) || /PAPER-2|Paper 2/i.test(text)) continue;
+    if (/Part\s*[–-]\s*2/i.test(text)) return "english";
+    if (/Part\s*[–-]\s*3|ಕಂಪ್ಯೂಟರ್ ಜ್ಞಾನ/i.test(text)) return "computer";
+    if (/Part\s*[–-]\s*1|ಭಾಗ\s*[–-]\s*1/i.test(text)) return "kannada";
+    if (/General English|ಸಾಮಾನ್ಯ ಇಂಗ್ಲಿಷ್/i.test(text) && !/Kannada|ಕನ್ನಡ/i.test(text)) return "english";
+    if (/General Kannada|ಸಾಮಾನ್ಯ ಕನ್ನಡ/i.test(text) && !/English|ಇಂಗ್ಲಿಷ್/i.test(text)) return "kannada";
     if (/^General Knowledge|^ಸಾಮಾನ್ಯ ಜ್ಞಾನ/i.test(text)) return "gk";
   }
   return current;
+}
+
+function sectionFor(kind: PaperKind, pageSection: Section, number: number): Section {
+  if (kind === "gk") return "gk";
+  if (kind === "kannada") return "kannada";
+  if (kind === "english") return "english";
+  if (kind === "paper2") {
+    if (number <= 35) return "kannada";
+    if (number <= 70) return "english";
+    return "computer";
+  }
+  return pageSection;
 }
 
 function isAd(page: string): boolean {
@@ -136,11 +151,11 @@ function gkSubject(text: string, post: PaperPost): string {
   if (/hoysala|vijayanagara|kadamba|tipu|rajyotsava|ಹೊಯ್ಸಳ|ವಿಜಯನಗರ|ಟಿಪ್ಪು|ಕದಂಬ/i.test(text)) {
     return ids.karnataka;
   }
-  if (/freedom|quit india|1857|gandhi|ಸ್ವಾತಂತ್ರ್ಯ|ಗಾಂಧಿ/i.test(text)) return ids.history;
+  if (/freedom|quit india|1857|1855|santhal|revolt|uprising|gandhi|ಸ್ವಾತಂತ್ರ್ಯ|ಗಾಂಧಿ/i.test(text)) return ids.history;
   if (/river|ghat|waterfall|district|ನದಿ|ಪಶ್ಚಿಮ ಘಟ್ಟ|ಜಲಪಾತ/i.test(text)) return ids.geography;
   if (/forest|wildlife|national park|tiger|ಅರಣ್ಯ|ವನ್ಯಜೀವಿ/i.test(text)) return ids.environment;
-  if (/constitution|fundamental right|governor|article|ಸಂವಿಧಾನ|ರಾಜ್ಯಪಾಲ/i.test(text)) return ids.polity;
-  if (/panchayat|nabard|land reform|economy|ಪಂಚಾಯತ|ಆರ್ಥಿಕ/i.test(text)) return ids.economy;
+  if (/constitution|fundamental right|governor|article|lok sabha|parliament|ಸಂವಿಧಾನ|ರಾಜ್ಯಪಾಲ/i.test(text)) return ids.polity;
+  if (/panchayat|nabard|land reform|economy|gst|liberalisation|jansunwai|ಪಂಚಾಯತ|ಆರ್ಥಿಕ/i.test(text)) return ids.economy;
   if (/percent|series|coding|which number|ಶೇಕಡಾ|ಸರಣಿ/i.test(text)) return ids.mental;
   if (/vitamin|atom|planet|blood|cell|physics|chemistry|ಜೀವಕೋಶ|ರಕ್ತ/i.test(text)) return ids.science;
   return ids.current;
@@ -169,15 +184,23 @@ export function parseKeyText(text: string): Map<number, Choice> {
   return keys.size >= 5 ? keys : new Map();
 }
 
-export function parsePaperText(text: string, post: PaperPost, sourceId: string): ParsedQuestion[] {
-  const byNumber = new Map<number, ParsedQuestion & { rank: number }>();
-  let section: Section = "gk";
+export function parsePaperText(
+  text: string,
+  post: PaperPost,
+  sourceId: string,
+  kind: PaperKind = "auto",
+  label = "the question paper",
+): ParsedQuestion[] {
+  const byNumber = new Map<string, ParsedQuestion & { rank: number }>();
+  let section: Section = kind === "english" ? "english" : kind === "kannada" ? "kannada" : "gk";
+  let series = 0;
+  let lastNumber = 0;
   const pages = text.split("\f");
   for (const rawPage of pages) {
     if (isAd(rawPage)) continue;
     section = sectionOf(rawPage, section);
     const page = cleanPage(rawPage);
-    const starts = [...page.matchAll(/(?:^|\n)\s*(\d{1,3})\.\s+/g)];
+    const starts = [...page.matchAll(/(?:^|\n)\s*[:.|)\]]?\s*(\d{1,3})\.\s+/g)];
     for (let index = 0; index < starts.length; index += 1) {
       const start = starts[index]!;
       const number = Number(start[1]);
@@ -186,19 +209,24 @@ export function parsePaperText(text: string, post: PaperPost, sourceId: string):
       const to = index + 1 < starts.length ? starts[index + 1]!.index! : page.length;
       const parsed = splitChoices(page.slice(from, to));
       if (!parsed) continue;
-      const subjectId = subjectFor(section, `${parsed.stem} ${Object.values(parsed.options).join(" ")}`, post);
-      const rank = score(`${parsed.stem} ${parsed.options.A}`, section);
-      const current = byNumber.get(number);
+      if (/version code|omr answer|instructions for candidates|space for rough work/i.test(parsed.stem)) continue;
+      if (kind !== "paper2" && lastNumber > 30 && number < lastNumber - 20) series += 1;
+      lastNumber = number;
+      const asked = sectionFor(kind, section, number);
+      const body = `${parsed.stem} ${Object.values(parsed.options).join(" ")}`;
+      const subjectId = subjectFor(asked, body, post);
+      const rank = score(`${parsed.stem} ${parsed.options.A}`, asked);
+      const key = `${series}-${number}`;
+      const current = byNumber.get(key);
       if (current && current.rank >= rank) continue;
-      byNumber.set(number, {
-        id: `${sourceId}-${number}`,
+      byNumber.set(key, {
+        id: `${sourceId}-${key}`,
         number,
         subjectId,
         stem: parsed.stem,
         options: parsed.options,
         answer: null,
-        explanation:
-          "Taken from the question paper. That file has no answer key, so this question stays unmarked until you upload the key.",
+        explanation: `From ${label}. This file has no answer key, so the choice is not marked.`,
         rank,
       });
     }

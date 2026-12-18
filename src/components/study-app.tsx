@@ -9,6 +9,7 @@ import { drawQuiz } from "@/lib/draw-quiz";
 import type { ParsedQuestion } from "@/lib/parse-paper";
 import { patternNote, patternRows, sdaDays, studyDayNumber, studyDays, type StudyDay } from "@/lib/plan";
 import { pastPaperNote, pastPapers } from "@/lib/previous-papers";
+import paperBank from "@/lib/paper-bank.json";
 import { questions } from "@/lib/questions";
 import { papers, sdaPapers, type Paper } from "@/lib/syllabus";
 import { readUploaded, rememberUploaded } from "@/lib/uploaded-quizzes";
@@ -108,6 +109,7 @@ export function StudyApp({
   const quizItems = useMemo(() => {
     const pool = [
       ...questions.filter((question) => quizSubjects.includes(question.subjectId)),
+      ...paperBank.filter((question) => quizSubjects.includes(question.subjectId)),
       ...uploaded.filter((question) => quizSubjects.includes(question.subjectId)),
     ];
     return drawQuiz(pool, 5, quizSeed);
